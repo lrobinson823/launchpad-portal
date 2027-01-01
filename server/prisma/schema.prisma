@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Service {
+  general
+  website
+  software
+  automation
+}
+
+/// form: the client fills it in. status: the delivery team moves it along in HubSpot.
+enum StepKind {
+  form
+  status
+}
+
+enum StepStatus {
+  not_started
+  in_progress
+  /// The client needs to approve the work or ask for changes.
+  in_review
+  complete
+}
+
+enum Role {
+  client
+  staff
+}
+
+enum CrmMode {
+  simulated
+  live
+}
+
+/// One client engagement, created from one HubSpot ticket.
+model Project {
+  id              String        @id @default(cuid())
+  crmMode         CrmMode
+  hubspotTicketId String
+  companyName     String
+  contactName     String
+  contactEmail    String
+  phone           String        @default("")
+  website         String        @default("")
+  /// From the ticket, as YYYY-MM-DD. Used to pre-fill the client's first form.
+  targetLaunch    String?
+  services        Service[]
+  createdAt       DateTime      @default(now())
+  /// When the client last did something, or was last given something to do.
+  waitingSince    DateTime      @default(now())
+  lastNudgedAt    DateTime?
+  steps           ProjectStep[]
+  conversations   Conversation[]
+  activity        Activity[]
+
+  @@unique([crmMode, hubspotTicketId])
+}
+
+/// Staff-editable definition of an onboarding step.
+model StepTemplate {
+  id              String        @id @default(cuid())
+  key             String        @unique
+  service         Service
+  kind            StepKind
+  title           String
+  description     String
+  sortOrder       Int
+  active          Boolean       @default(true)
+  fields          Json          @default("[]")
+  /// Step keys that must be complete first. Steps the project doesn't have are ignored.
+  dependsOn       String[]      @default([])
+  /// Ticket property that drives a status step.
+  hubspotProperty String?
+  projectSteps    ProjectStep[]
+  conversations   Conversation[]
+}
+
+model ProjectStep {
+  id          String       @id @default(cuid())
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId   String
+  step        StepTemplate @relation(fields: [stepId], references: [id], onDelete: Cascade)
+  stepId      String
+  status      StepStatus   @default(not_started)
+  values      Json         @default("{}")
+  completedAt DateTime?
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([projectId, stepId])
+}
+
+/// One topic between the client and staff. A reply to a resolved conversation reopens it.
+model Conversation {
+  id            String        @id @default(cuid())
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId     String
+  step          StepTemplate? @relation(fields: [stepId], references: [id], onDelete: SetNull)
+  stepId        String?
+  subject       String
+  resolvedAt    DateTime?
+  resolvedBy    String?
+  createdAt     DateTime      @default(now())
+  lastMessageAt DateTime      @default(now())
+  messages      Message[]
+
+  @@index([projectId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversationId String
+  role           Role
+  authorName     String
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  actor     String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+}
+
+/// Every exchange with HubSpot, shown in the staff sync panel.
+model SyncEvent {
+  id        String   @id @default(cuid())
+  crmMode   CrmMode
+  direction String
+  ticketId  String
+  summary   String
+  payload   Json
+  ok        Boolean  @default(true)
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([crmMode, createdAt])
+}
+
+/// The simulator's stand-in for HubSpot's own ticket storage.
+model SimTicket {
+  id           String   @id
+  companyName  String
+  contactName  String
+  contactEmail String
+  phone        String   @default("")
+  website      String   @default("")
+  properties   Json     @default("{}")
+  createdAt    DateTime @default(now())
+}

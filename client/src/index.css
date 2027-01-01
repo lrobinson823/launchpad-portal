@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/instrument-sans';
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --color-ink: #101b3b;
+  --color-muted: #56607c;
+  --color-line: #dbe1ee;
+  --color-wash: #f3f6fc;
+  --color-cobalt: #2b50e8;
+  --color-cobalt-dark: #1e3cbb;
+  --color-signal: #ffc83d;
+  --color-done: #0b7a55;
+  --color-alert: #b3261e;
+}
+
+@layer base {
+  body { @apply bg-wash font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-display font-semibold; text-wrap: balance; }
+  button, select, [type='checkbox'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 2px; }
+}
+
+@layer components {
+  .panel { @apply rounded-xl border border-line bg-white; }
+  .input { @apply w-full rounded-lg border border-[#8a94b0] bg-white px-3 py-2 text-base; }
+  .link { @apply font-medium text-cobalt underline-offset-4 hover:underline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

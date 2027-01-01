@@ -1,0 +1,17 @@
+name: launchpad-portal
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: launchpad-db
+    environment:
+      POSTGRES_USER: launchpad
+      POSTGRES_PASSWORD: launchpad
+      POSTGRES_DB: launchpad
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: ["launchpad-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U launchpad"]
+      interval: 2s
+      retries: 20
+volumes:
+  launchpad-data:
