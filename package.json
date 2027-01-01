@@ -13,11 +13,10 @@
     "setup": "docker compose up -d --wait && npm run db:push -w server && npm run seed -w server",
     "dev": "concurrently -n server,client -c blue,yellow \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run db:generate -w server && npm run build -w client",
-    "start": "npm run db:push -w server -- --skip-generate && npm run start -w server",
+    "start": "npm run db:push -w server -- --skip-generate --accept-data-loss && npm run start -w server",
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
-    "seed": "npm run seed -w server",
-    "hubspot:setup": "npm run hubspot:setup -w server"
+    "seed": "npm run seed -w server"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",

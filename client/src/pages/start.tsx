@@ -34,7 +34,7 @@ const DECISIONS = [
   ['Each side owns its own facts', 'HubSpot owns client details, products and delivery status. The portal owns the client\'s answers. Staff edits go to HubSpot first, then get read back.'],
   ['The webhook is only a signal', 'Webhooks can arrive late, twice or out of order. The portal re-reads the ticket every time, and a repeat call updates the same client.'],
   ['An outage never costs a client their work', 'Answers are saved before HubSpot is called. A failed update shows up in the sync log, and the next sync sends it.'],
-  ['The CRM can be swapped', 'The simulator and the HubSpot client share one interface. The rest of the app does not know which one is running.'],
+  ['The demo looks after itself', 'The sample clients come back after 30 minutes without changes, and request limits stop one visitor from flooding it for everyone else.'],
 ]
 
 const TRY = [
@@ -46,7 +46,7 @@ const TRY = [
 const STACK = ['React', 'TypeScript', 'Vite', 'Tailwind CSS', 'TanStack Query', 'Node', 'Express', 'Prisma', 'PostgreSQL']
 
 export function StartPage() {
-  const { data, error } = useGet<{ mode: string; projects: ProjectSummary[] }>('/demo')
+  const { data, error } = useGet<{ projects: ProjectSummary[] }>('/demo')
   return (
     <div className="text-lg leading-relaxed">
       <header className="bg-ink text-white">
@@ -57,7 +57,7 @@ export function StartPage() {
         <div className="mx-auto max-w-6xl px-4 pt-14 pb-16 sm:pt-20 sm:pb-20">
           <h1 className="max-w-[17ch] text-5xl leading-[1.05] sm:text-7xl">A client signs. Their onboarding starts itself.</h1>
           <p className="mt-6 max-w-[58ch] text-xl text-white/85">
-            Launchpad is a client onboarding portal with two-way HubSpot sync. It is a demo, inspired by a portal I built at work. The company, clients and data are made up.
+            Launchpad is a client onboarding portal with two-way HubSpot sync. It is a demo, inspired by a portal I built at work. The company and clients are made up, and HubSpot is simulated.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/staff" className="rounded-lg bg-signal px-5 py-3 font-semibold text-ink hover:bg-[#ffd76e]">Open the staff workspace</Link>
@@ -75,7 +75,6 @@ export function StartPage() {
         <section id="clients" className="mx-auto max-w-6xl scroll-mt-4 px-4 pt-20">
           <h2 className="text-4xl">Step into a client's portal</h2>
           <p className="mt-3 max-w-[60ch]">Each client bought something different and is at a different point in onboarding. There is no login, so pick one and look around.</p>
-          {data?.mode === 'live' && <p className="mt-2 text-muted">Connected to a HubSpot test account.</p>}
           {error && <div className="mt-6"><Notice>{error.message}</Notice></div>}
           <ul className="mt-8 grid gap-4 text-base md:grid-cols-2">
             {data?.projects.map((p) => (
@@ -166,7 +165,7 @@ export function StartPage() {
         <section className="mx-auto grid max-w-6xl gap-12 px-4 pb-20 md:grid-cols-2">
           <div>
             <h2 className="text-2xl">What is simulated</h2>
-            <p className="mt-3">The demo runs on a built-in stand-in for HubSpot, so anyone can try it. The webhook call is real, but tickets live in the demo's own database. Code for the real HubSpot API is included. There is no login, so you can switch between client and staff views.</p>
+            <p className="mt-3">The demo runs on a built-in stand-in for HubSpot, so anyone can try it without an account. The webhook call is real, but tickets live in the demo's own database and nothing is sent to HubSpot. There is no login, so you can switch between client and staff views.</p>
           </div>
           <div>
             <h2 className="text-2xl">Built with</h2>

@@ -33,16 +33,10 @@ enum Role {
   staff
 }
 
-enum CrmMode {
-  simulated
-  live
-}
-
 /// One client engagement, created from one HubSpot ticket.
 model Project {
   id              String        @id @default(cuid())
-  crmMode         CrmMode
-  hubspotTicketId String
+  hubspotTicketId String        @unique
   companyName     String
   contactName     String
   contactEmail    String
@@ -58,8 +52,6 @@ model Project {
   steps           ProjectStep[]
   conversations   Conversation[]
   activity        Activity[]
-
-  @@unique([crmMode, hubspotTicketId])
 }
 
 /// Staff-editable definition of an onboarding step.
@@ -139,7 +131,6 @@ model Activity {
 /// Every exchange with HubSpot, shown in the staff sync panel.
 model SyncEvent {
   id        String   @id @default(cuid())
-  crmMode   CrmMode
   direction String
   ticketId  String
   summary   String
@@ -148,7 +139,7 @@ model SyncEvent {
   error     String?
   createdAt DateTime @default(now())
 
-  @@index([crmMode, createdAt])
+  @@index([createdAt])
 }
 
 /// The simulator's stand-in for HubSpot's own ticket storage.

@@ -1,8 +1,7 @@
 import { Router } from 'express'
 import type { Prisma } from '@prisma/client'
 import { z } from 'zod'
-import { crm } from '../crm'
-import { STATUS_PROPERTIES } from '../crm/properties'
+import { crm, STATUS_PROPERTIES } from '../crm'
 import { db } from '../db'
 import { HttpError } from '../errors'
 import { resetLimit, ticketLimit } from '../limits'
@@ -66,13 +65,11 @@ staff.put('/projects/:id/details', async (req, res) => {
   const input = z.object({
     companyName: z.string().trim().min(1, 'Enter a company name').max(120),
     contactName: z.string().trim().min(1, 'Enter a contact name').max(120),
-    contactEmail: z.union([z.email(), z.literal('')], 'Enter a full email address, like name@company.com'),
+    contactEmail: z.email('Enter a full email address, like name@company.com'),
     phone, website,
     services: z.array(service).min(1, 'Choose at least one product'),
   }).parse(req.body)
   const project = await getProject(req.params.id)
-  // Tickets made in HubSpot may have no email yet, but an existing one can't be blanked out.
-  if (!input.contactEmail && project.contactEmail) throw new HttpError(422, 'Enter a contact email')
 
   const client = Object.fromEntries(
     (['companyName', 'contactName', 'contactEmail', 'phone', 'website'] as const).filter((k) => input[k] !== project[k]).map((k) => [k, input[k]]),
@@ -162,12 +159,11 @@ staff.put('/steps/:id', async (req, res) => {
 
 staff.get('/crm', async (_req, res) => {
   const [tickets, events, projects] = await Promise.all([
-    // Live tickets are read on demand by "Sync now", so opening this page doesn't use up API calls.
-    crm.mode === 'simulated' ? crm.listTickets() : [],
-    db.syncEvent.findMany({ where: { crmMode: crm.mode }, orderBy: { createdAt: 'desc' }, take: 60 }),
-    db.project.findMany({ where: { crmMode: crm.mode }, select: { id: true, hubspotTicketId: true, companyName: true } }),
+    crm.listTickets(),
+    db.syncEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 60 }),
+    db.project.findMany({ select: { id: true, hubspotTicketId: true, companyName: true } }),
   ])
-  res.json({ mode: crm.mode, tickets, events, projects })
+  res.json({ tickets, events, projects })
 })
 
 staff.post('/crm/tickets', ticketLimit, async (req, res) => {
@@ -189,7 +185,6 @@ staff.post('/crm/tickets', ticketLimit, async (req, res) => {
 
 // Plays the part of someone editing the ticket inside HubSpot.
 staff.patch('/crm/tickets/:id', async (req, res) => {
-  if (crm.mode !== 'simulated') throw new HttpError(409, 'Edit live tickets in HubSpot itself')
   const { property, value } = z.object({ property: z.enum(STATUS_PROPERTIES), value: status }).parse(req.body)
   await changeTicket(req.params.id, { [property]: value }, 'hubspot')
   res.json({ ok: true })

@@ -1,6 +1,5 @@
 import type { Project } from '@prisma/client'
 import { db } from '../db'
-import { crm } from '../crm'
 import { HttpError } from '../errors'
 import { checkValues, type Values } from './fields'
 import { buildSteps, isClientTurn } from './progress'
@@ -19,12 +18,7 @@ export function quietDays(waitingOn: string, waitingSince: Date, now = Date.now(
 /** Answers we already have from the HubSpot ticket, by question key. */
 function prefillFrom(project: Pick<Project, 'phone' | 'website' | 'targetLaunch'>): Values {
   const { phone, website, targetLaunch } = project
-  return {
-    phone,
-    // HubSpot often stores websites without the https:// our form asks for.
-    current_site: website && !/^https?:\/\//i.test(website) ? `https://${website}` : website,
-    target_launch: targetLaunch,
-  }
+  return { phone, current_site: website, target_launch: targetLaunch }
 }
 
 export const startClientClock = (projectId: string) =>
@@ -33,7 +27,6 @@ export const startClientClock = (projectId: string) =>
 export async function listProjects() {
   const [projects, templates] = await Promise.all([
     db.project.findMany({
-      where: { crmMode: crm.mode },
       orderBy: { createdAt: 'desc' },
       include: {
         steps: true,
@@ -53,8 +46,8 @@ export async function listProjects() {
 
 export async function getProject(id: string) {
   const [project, templates] = await Promise.all([
-    db.project.findFirst({
-      where: { id, crmMode: crm.mode },
+    db.project.findUnique({
+      where: { id },
       include: {
         steps: true,
         conversations: { orderBy: { lastMessageAt: 'desc' }, include: { messages: { orderBy: { createdAt: 'asc' } } } },

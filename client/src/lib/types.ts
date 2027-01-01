@@ -108,7 +108,6 @@ export interface StepTemplate {
 }
 
 export interface CrmPanel {
-  mode: 'simulated' | 'live'
   tickets: { id: string; companyName: string; contactName: string; properties: Record<string, string | null> }[]
   events: {
     id: string; direction: 'in' | 'out' | 'hubspot'; ticketId: string; summary: string

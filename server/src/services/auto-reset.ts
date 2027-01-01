@@ -1,12 +1,11 @@
 import { config } from '../config'
-import { crm } from '../crm'
 import { db } from '../db'
 import { resetDemo } from './demo'
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
-export const autoResetMinutes = crm.mode === 'simulated' ? config.demoResetMinutes : 0
+export const autoResetMinutes = config.demoResetMinutes
 
 /** Reset once changes have gone quiet. Untouched data is refreshed daily, so sample dates like "2 hours ago" stay true. */
 export function isResetDue(now: number, lastChange: number | null, lastReset: number, idleMinutes: number) {
@@ -41,7 +40,7 @@ async function reset() {
 
 export async function startAutoReset() {
   if (!autoResetMinutes) return
-  if ((await db.project.count({ where: { crmMode: 'simulated' } })) === 0) await reset()
+  if ((await db.project.count()) === 0) await reset()
   setInterval(() => {
     if (!running && isResetDue(Date.now(), lastChange, lastReset, autoResetMinutes)) void reset()
   }, Math.min(MINUTE, autoResetMinutes * MINUTE)).unref()

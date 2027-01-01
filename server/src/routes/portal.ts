@@ -1,6 +1,5 @@
 import { Router } from 'express'
 import { z } from 'zod'
-import { crm } from '../crm'
 import { autoResetMinutes } from '../services/auto-reset'
 import { getProject, listProjects, saveForm } from '../services/projects'
 import { reviewStep } from '../services/reviews'
@@ -11,12 +10,12 @@ export const portal = Router()
 
 // Powers the "view as" picker that stands in for login in this demo.
 portal.get('/demo', async (_req, res) => {
-  res.json({ mode: crm.mode, resetMinutes: autoResetMinutes, projects: await listProjects() })
+  res.json({ resetMinutes: autoResetMinutes, projects: await listProjects() })
 })
 
 portal.get('/portal/:id', async (req, res) => {
   // CRM plumbing is for staff only.
-  const { hubspotTicketId: _ticket, crmMode: _mode, steps, ...project } = await getProject(req.params.id)
+  const { hubspotTicketId: _ticket, steps, ...project } = await getProject(req.params.id)
   res.json({ ...project, steps: steps.map(({ hubspotProperty: _property, ...step }) => step) })
 })
 

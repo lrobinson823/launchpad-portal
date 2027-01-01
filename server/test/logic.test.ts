@@ -1,8 +1,5 @@
-import { createHmac } from 'node:crypto'
 import type { Service, StepTemplate } from '@prisma/client'
 import { describe, expect, it } from 'vitest'
-import { TICKET_PROPERTIES } from '../src/crm/properties'
-import { isValidSignature } from '../src/crm/signature'
 import { isResetDue } from '../src/services/auto-reset'
 import { DEFAULT_STEPS } from '../src/services/default-steps'
 import { checkValues, fieldSchema } from '../src/services/fields'
@@ -78,20 +75,8 @@ describe('form answers', () => {
   })
 })
 
-describe('HubSpot', () => {
-  const now = 1_800_000_000_000
-  const base = { secret: 's', method: 'POST', url: 'https://x.co/webhooks/hubspot', rawBody: '[]', timestamp: String(now), now }
-  const signature = createHmac('sha256', 's').update(`POST${base.url}[]${now}`).digest('base64')
-  it('accepts a valid signature and rejects tampering or old requests', () => {
-    expect(isValidSignature({ ...base, signature })).toBe(true)
-    expect(isValidSignature({ ...base, rawBody: '[1]', signature })).toBe(false)
-    expect(isValidSignature({ ...base, signature, now: now + 6 * 60_000 })).toBe(false)
-    expect(isValidSignature({ ...base, signature: undefined })).toBe(false)
-  })
-  it('stays within the free account property limit', () => {
-    expect(TICKET_PROPERTIES.length).toBeLessThanOrEqual(10)
-  })
-  it('ships valid default steps', () => {
+describe('default steps', () => {
+  it('have valid questions', () => {
     for (const s of DEFAULT_STEPS) for (const f of s.fields ?? []) expect(fieldSchema.safeParse(f).success).toBe(true)
   })
 })

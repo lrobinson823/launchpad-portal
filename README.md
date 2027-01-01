@@ -1,8 +1,8 @@
 # Launchpad client portal
 
-A demo onboarding portal for a fictional studio that builds websites, custom software, integrations and automations. Clients work through a checklist built from what they bought. Staff track every client, and HubSpot stays up to date in both directions.
+A demo onboarding portal for a fictional studio that builds websites, custom software, integrations and automations. Clients work through a checklist built from what they bought. Staff track every client, and a simulated HubSpot stays up to date in both directions.
 
-All companies and people in it are made up.
+All companies and people in it are made up, and nothing is sent to the real HubSpot.
 
 ## What to try
 
@@ -30,49 +30,25 @@ npm run dev     # http://localhost:5180
 ## How it works
 
 - **React, Vite, Tailwind and TanStack Query** on the front end; **Express, Prisma and Postgres** on the back end, all in TypeScript.
-- **One CRM interface, two versions.** `server/src/crm` has a simulator and a real HubSpot client. The rest of the app does not know which one is running.
+- **HubSpot is simulated.** `server/src/crm.ts` stands in for it, with tickets in their own table. Creating a ticket makes a real HTTP call to the portal's webhook, as a HubSpot workflow would.
 - **HubSpot owns delivery status; the portal owns client answers.** Staff status changes are written to HubSpot first, then read back.
-- **Webhooks are only a nudge.** They can arrive late or out of order, so the portal re-reads the ticket instead of trusting the payload. Signatures are verified.
+- **Webhooks are only a nudge.** They can arrive late or out of order, so the portal re-reads the ticket instead of trusting the payload. Calls need a secret key.
 - **A HubSpot outage never loses client work.** Answers are saved first. A failed update appears in the sync log and is sent on the next sync.
-
-## Connect a real HubSpot account
-
-Use a free [developer test account](https://developers.hubspot.com/docs/getting-started/account-types). The portal adds 8 custom ticket properties.
-
-1. In the test account, create a private app with read and write access to tickets, companies and contacts.
-2. Put its access token in `server/.env` as `HUBSPOT_TOKEN`.
-3. Run `npm run hubspot:setup` to create the ticket properties, then `npm run dev`.
-4. Create a client from **HubSpot sync**, or set **Launchpad services** on any ticket and press **Sync now**.
-
-For instant updates, host the app at a public HTTPS address, set `PUBLIC_URL` and `HUBSPOT_CLIENT_SECRET`, and subscribe the app to ticket creation and property changes at `/webhooks/hubspot`. Without webhooks, **Sync now** does the same job.
-
-### Start onboarding from a HubSpot workflow
-
-A workflow can create the client's portal when their ticket is ready. This needs the app hosted at a public HTTPS address.
-
-1. Set `HUBSPOT_WORKFLOW_KEY` to a long random value.
-2. In HubSpot, create a ticket-based workflow that enrolls tickets when **Launchpad services** is known. Make sure the company and contact are already attached to the ticket.
-3. Add a **Send a webhook** action: `POST` to `https://your-app/webhooks/hubspot/workflow`, with the key in a request header named `x-api-key`.
-4. Send one body field, `ticketId`, set to the ticket's record ID.
-
-The portal reads the client and purchased services from the ticket. If the workflow runs again, it updates the same project.
-
-Remove the token to go back to the simulator. Live and simulated clients are stored separately.
 
 ## Before hosting it publicly
 
-There is no login, on purpose, so visitors can switch between views. Anyone with the link can change the data. Host it with the simulator, and never connect a HubSpot account that holds real customers.
+There is no login, on purpose, so visitors can switch between views. Anyone with the link can change the data.
 
 On a public demo, the sample data comes back once nothing has been saved or sent for 30 minutes, and at least daily. **Reset demo** is hidden, and the oldest visitor-added client gives way once there are 10. None of this happens locally, so your own data is never cleared.
 
 ### Deploy to Railway
 
-1. Create a project from this GitHub repository. Keep the root directory and the default build and start commands.
+1. Create a project from this GitHub repository. If Railway splits it into client and server services, delete the client one. On the other, clear the root directory and watch paths, then set the build command to `npm run build` and the start command to `npm run start`.
 2. Add a PostgreSQL database to the project.
 3. On the app service, add the variable `DATABASE_URL` with the value `${{Postgres.DATABASE_URL}}`.
 4. Under **Settings**, **Networking**, generate a domain, then redeploy so the app picks it up.
 5. Optionally, set the healthcheck path to `/api/health`.
 
-The app creates its tables and sample clients the first time it starts. Leave serverless (app sleeping) off, and run one copy, because request limits are counted in memory.
+The app creates its tables and sample clients the first time it starts. Each deploy also updates the tables to match the code, dropping columns that were removed, so keep only demo data in this database. Leave serverless (app sleeping) off, and run one copy, because request limits are counted in memory.
 
 On another host, also set `PUBLIC_URL`, `DEMO_RESET_MINUTES=30` and `CLIENT_IP_HEADER`. See `server/.env.example`.

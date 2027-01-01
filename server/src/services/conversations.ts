@@ -1,5 +1,4 @@
 import type { Role } from '@prisma/client'
-import { crm } from '../crm'
 import { db } from '../db'
 import { HttpError } from '../errors'
 import { getProject, logActivity, STAFF_NAME, startClientClock } from './projects'
@@ -44,7 +43,6 @@ export async function postToTopic(projectId: string, role: Role, input: { subjec
 /** Every client's conversations, newest first, for the staff inbox. */
 export async function listInbox() {
   const conversations = await db.conversation.findMany({
-    where: { project: { crmMode: crm.mode } },
     orderBy: { lastMessageAt: 'desc' },
     take: 200,
     include: {

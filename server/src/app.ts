@@ -10,17 +10,11 @@ import { staff } from './routes/staff'
 import { webhooks } from './routes/webhooks'
 import { noteChange } from './services/auto-reset'
 
-declare global {
-  namespace Express {
-    interface Request { rawBody?: string }
-  }
-}
-
 export const app = express()
 app.disable('x-powered-by')
 app.use('/api', readLimit, writeLimit)
 app.use('/webhooks', webhookLimit)
-app.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { (req as express.Request).rawBody = buf.toString('utf8') } }))
+app.use(express.json({ limit: '200kb' }))
 
 app.get('/api/health', (_req, res) => { res.json({ ok: true }) })
 app.use(['/api', '/webhooks'], (req, res, next) => {

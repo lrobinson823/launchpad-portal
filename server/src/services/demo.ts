@@ -133,8 +133,7 @@ const MAX_CLIENTS = 10
  * filling it up never blocks the next. Anywhere else nothing is deleted without asking.
  */
 export async function makeRoomForClient(replaceOldest: boolean) {
-  if (crm.mode !== 'simulated') return
-  const clients = await db.project.findMany({ where: { crmMode: 'simulated' }, orderBy: { createdAt: 'asc' }, select: { id: true, hubspotTicketId: true } })
+  const clients = await db.project.findMany({ orderBy: { createdAt: 'asc' }, select: { id: true, hubspotTicketId: true } })
   if (clients.length < MAX_CLIENTS) return
   if (!replaceOldest) throw new HttpError(409, `The demo holds up to ${MAX_CLIENTS} clients. Use Reset demo to go back to the samples.`)
   // Samples are backdated, so they always come first.
@@ -142,7 +141,7 @@ export async function makeRoomForClient(replaceOldest: boolean) {
   const tickets = extra.map((c) => c.hubspotTicketId)
   await db.$transaction([
     db.project.deleteMany({ where: { id: { in: extra.map((c) => c.id) } } }),
-    db.syncEvent.deleteMany({ where: { crmMode: 'simulated', ticketId: { in: tickets } } }),
+    db.syncEvent.deleteMany({ where: { ticketId: { in: tickets } } }),
     db.simTicket.deleteMany({ where: { id: { in: tickets } } }),
   ])
 }
@@ -150,16 +149,15 @@ export async function makeRoomForClient(replaceOldest: boolean) {
 // Shared, so two resets at once cannot mix their clients together.
 let resetting: Promise<void> | null = null
 
-/** Wipes the simulated data and rebuilds the sample clients. Never touches live HubSpot projects. */
+/** Wipes the demo data and rebuilds the sample clients. */
 export function resetDemo() {
   resetting ??= rebuild().finally(() => { resetting = null })
   return resetting
 }
 
 async function rebuild() {
-  if (crm.mode !== 'simulated') throw new HttpError(409, 'Reset only works with the HubSpot simulator')
-  await db.project.deleteMany({ where: { crmMode: 'simulated' } })
-  await db.syncEvent.deleteMany({ where: { crmMode: 'simulated' } })
+  await db.project.deleteMany()
+  await db.syncEvent.deleteMany()
   await db.simTicket.deleteMany()
   const custom = { key: { notIn: DEFAULT_STEPS.map((s) => s.key) } }
   await db.stepTemplate.deleteMany({ where: { ...custom, projectSteps: { none: {} } } })

@@ -145,15 +145,11 @@ const TAB_IDS = Object.keys(TABS) as Tab[]
 
 export function StaffHubspotPage() {
   const { data, error } = useGet<CrmPanel>('/staff/crm')
-  const requested = useTab(TAB_IDS)
+  const tab = useTab(TAB_IDS)
   const syncAll = useSend(() => api<{ tickets: number }>('POST', '/staff/crm/sync'))
   const { data: demo } = useGet<{ resetMinutes: number }>('/demo')
   const reset = useSend(() => api('POST', '/staff/reset'))
   if (!data) return <PageState error={error} />
-  const simulated = data.mode === 'simulated'
-  // Live tickets are viewed in HubSpot itself, so that tab only exists in the simulator.
-  const tabs = TAB_IDS.filter((t) => simulated || t !== 'tickets')
-  const tab = tabs.includes(requested) ? requested : 'new'
   const webhook = latestWebhook(data.events)
   const otherEvents = data.events.filter((e) => !webhook.includes(e))
   const projectFor = (ticketId: string) => data.projects.find((p) => p.hubspotTicketId === ticketId)
@@ -164,15 +160,13 @@ export function StaffHubspotPage() {
         <div className="max-w-2xl">
           <h1 className="text-3xl">HubSpot sync</h1>
           <p className="mt-1 text-muted">
-            {simulated
-              ? 'Running on the built-in simulator. Create a client or change a ticket as if you were in HubSpot, then watch the portal follow.'
-              : 'Connected to HubSpot. Ticket changes arrive by webhook, or whenever you sync.'}
+            This page stands in for HubSpot. Create a client or change a ticket as if you were there, then watch the portal follow.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Button look="secondary" disabled={syncAll.isPending} onClick={() => syncAll.mutate(undefined)}>{syncAll.isPending ? 'Syncing…' : 'Sync now'}</Button>
           {/* A public demo resets itself, so visitors cannot wipe each other's work. */}
-          {simulated && demo?.resetMinutes === 0 && (
+          {demo?.resetMinutes === 0 && (
             <Button look="secondary" disabled={reset.isPending}
               onClick={() => { if (confirm('Reset the demo? This restores the sample clients and removes any you added.')) reset.mutate(undefined) }}>
               {reset.isPending ? 'Resetting…' : 'Reset demo'}
@@ -187,21 +181,19 @@ export function StaffHubspotPage() {
 
       <div className="mt-6">
         <Tabs label="HubSpot sync sections" current={tab}
-          tabs={tabs.map((t) => ({ id: t, name: t === 'tickets' ? `${TABS[t]} (${data.tickets.length})` : TABS[t] }))} />
+          tabs={TAB_IDS.map((t) => ({ id: t, name: t === 'tickets' ? `${TABS[t]} (${data.tickets.length})` : TABS[t] }))} />
       </div>
 
       {/* Hidden rather than removed, so a half-filled form survives switching tabs. */}
       <div className="mt-6 max-w-3xl">
         <div hidden={tab !== 'new'}><NewTicket /></div>
         <div hidden={tab !== 'tickets'}>
-          {simulated && (
-            <section aria-labelledby="tickets-title" className="panel">
-              <h2 id="tickets-title" className="p-5 pb-0 text-xl">Tickets in HubSpot</h2>
-              <ul className="divide-y divide-line">
-                {data.tickets.map((t) => <Ticket key={t.id} ticket={t} projectId={projectFor(t.id)?.id} />)}
-              </ul>
-            </section>
-          )}
+          <section aria-labelledby="tickets-title" className="panel">
+            <h2 id="tickets-title" className="p-5 pb-0 text-xl">Tickets in HubSpot</h2>
+            <ul className="divide-y divide-line">
+              {data.tickets.map((t) => <Ticket key={t.id} ticket={t} projectId={projectFor(t.id)?.id} />)}
+            </ul>
+          </section>
         </div>
 
         <div hidden={tab !== 'log'} className="space-y-6">

@@ -1,7 +1,6 @@
 import type { Service, StepStatus } from '@prisma/client'
 import { config } from '../config'
-import { crm } from '../crm'
-import type { ClientDetails, CrmTicket } from '../crm/types'
+import { crm, type ClientDetails, type CrmTicket } from '../crm'
 import { db } from '../db'
 import { stepsToReopen } from './progress'
 import { getProject, logActivity, startClientClock } from './projects'
@@ -20,7 +19,7 @@ export const parseServices = (value: string | null | undefined): Service[] =>
 export function record(direction: 'in' | 'out' | 'hubspot', ticketId: string, summary: string, payload: object, error?: unknown) {
   return db.syncEvent.create({
     data: {
-      crmMode: crm.mode, direction, ticketId, summary, payload,
+      direction, ticketId, summary, payload,
       ok: !error,
       error: error ? (error instanceof Error ? error.message : String(error)) : null,
     },
@@ -43,10 +42,10 @@ export async function pullTicket(ticketId: string, known?: CrmTicket, actor = 'H
     companyName: ticket.companyName, contactName: ticket.contactName, contactEmail: ticket.contactEmail,
     phone: ticket.phone, website: ticket.website, targetLaunch: ticket.properties.lp_target_launch || null, services,
   }
-  const where = { crmMode_hubspotTicketId: { crmMode: crm.mode, hubspotTicketId: ticket.id } }
+  const where = { hubspotTicketId: ticket.id }
   const existing = await db.project.findUnique({ where })
   const project = await db.project.upsert({
-    where, update: details, create: { ...details, crmMode: crm.mode, hubspotTicketId: ticket.id },
+    where, update: details, create: { ...details, hubspotTicketId: ticket.id },
   })
   if (!existing) {
     await logActivity(project.id, 'HubSpot', 'Project created from a new ticket')
